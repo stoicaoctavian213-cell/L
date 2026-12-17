@@ -141,7 +141,7 @@ jobs:
                               Btn("Вверх", Color(0xFF2C2C2E)) { S.y.value -= 2f }; Btn("Вниз", Color(0xFF2C2C2E)) { S.y.value += 2f }
                               Btn("Влево", Color(0xFF2C2C2E)) { S.x.value -= 2f }; Btn("Вправо", Color(0xFF2C2C2E)) { S.x.value += 2f }
                           }
-                          Mode.values().chunked(2).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { m -> Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1C1C1E)).clickable { S.m.value = m; S.e.value = (m != Mode.IDLE && m != Mode.SPLIT) }.padding(12.dp)) { T(m.t, m.c) } } } }
+                          Mode.values().chunked(2).forEach { pair -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { pair.forEach { m -> Box(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0xFF1C1C1E)).clickable { S.m.value = m; S.e.value = (m != Mode.IDLE && m != Mode.SPLIT) }.padding(12.dp)) { T(m.t, m.c) } } } }
                       }
                   }
               }
