@@ -7,7 +7,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           unzip -o NativeDynamicIsland.zip
-          python3 -c 'p="app/src/main/java/com/island/Island.kt";s=open(p).read().replace("drawScope","drawscope");open(p,"w").write(s)'
+          python3 -c 'p="app/src/main/java/com/island/Island.kt";lines=[l for l in open(p) if not (l.startswith("import ") and ("drawscope" in l.lower() or "geometry" in l.lower()))];lines.insert(1,"import androidx.compose.ui.geometry.*\nimport androidx.compose.ui.graphics.drawscope.*\n");open(p,"w").writelines(lines)'
       - uses: actions/setup-java@v4
         with: { java-version: '17', distribution: 'temurin' }
       - uses: gradle/actions/setup-gradle@v4
