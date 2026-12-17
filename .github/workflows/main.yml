@@ -6,7 +6,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip -o NativeDynamicIsland.zip
-      - run: sed -i 's/drawscope/drawScope/g' app/src/main/java/com/island/Island.kt
+      - run: |
+          sed -i '28,29d' app/src/main/java/com/island/Island.kt
+          sed -i '2i import androidx.compose.ui.geometry.*\nimport androidx.compose.ui.graphics.drawscope.*' app/src/main/java/com/island/Island.kt
       - uses: actions/setup-java@v4
         with:
           java-version: '17'
