@@ -6,6 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip -o NativeDynamicIsland.zip
+      - run: sed -i 's/drawscope/drawScope/g' app/src/main/java/com/island/Island.kt
       - uses: actions/setup-java@v4
         with:
           java-version: '17'
