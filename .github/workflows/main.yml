@@ -7,8 +7,107 @@ jobs:
       - uses: actions/checkout@v4
       - run: unzip -o NativeDynamicIsland.zip
       - run: |
-          sed -i '/geometry/d; /drawscope/d; /drawScope/d' app/src/main/java/com/island/Island.kt
-          sed -i '2i import androidx.compose.ui.geometry.*\nimport androidx.compose.ui.graphics.drawscope.*' app/src/main/java/com/island/Island.kt
+          cat << 'EOF' > app/src/main/java/com/island/Island.kt
+          package com.island
+
+          import androidx.compose.animation.*
+          import androidx.compose.animation.core.*
+          import androidx.compose.foundation.*
+          import androidx.compose.foundation.gestures.*
+          import androidx.compose.foundation.layout.*
+          import androidx.compose.foundation.shape.CircleShape
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import androidx.compose.material3.Text
+          import androidx.compose.runtime.*
+          import androidx.compose.ui.Alignment
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.draw.clip
+          import androidx.compose.ui.geometry.Offset
+          import androidx.compose.ui.geometry.Size
+          import androidx.compose.ui.graphics.*
+          import androidx.compose.ui.graphics.drawscope.Stroke
+          import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+          import androidx.compose.ui.input.pointer.pointerInput
+          import androidx.compose.ui.platform.LocalHapticFeedback
+          import androidx.compose.ui.text.font.FontFamily
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.unit.dp
+          import androidx.compose.ui.unit.sp
+
+          @Composable
+          fun Island(state: IslandState, expanded: Boolean, onTap: () -> Unit, onLongPress: () -> Unit, onDismiss: () -> Unit) {
+              val haptics = LocalHapticFeedback.current
+              val width by animateDpAsState(
+                  targetValue = if (expanded) 350.dp else if (state is IslandState.Idle) 120.dp else 205.dp,
+                  animationSpec = spring(dampingRatio = 0.72f, stiffness = 380f), label = "w"
+              )
+              val height by animateDpAsState(
+                  targetValue = if (expanded) 165.dp else 36.dp,
+                  animationSpec = spring(dampingRatio = 0.72f, stiffness = 380f), label = "h"
+              )
+              val radius by animateDpAsState(
+                  targetValue = if (expanded) 38.dp else 18.dp,
+                  animationSpec = spring(dampingRatio = 0.75f, stiffness = 400f), label = "r"
+              )
+              val borderColor = if (state is IslandState.Timer) Color(0x59FF9F0A) else Color(0x662C2C2E)
+
+              Box(
+                  modifier = Modifier
+                      .width(width)
+                      .height(height)
+                      .clip(RoundedCornerShape(radius))
+                      .background(Color.Black)
+                      .border(1.dp, borderColor, RoundedCornerShape(radius))
+                      .pointerInput(expanded) {
+                          detectTapGestures(
+                              onTap = { onTap() },
+                              onLongPress = {
+                                  haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                  onLongPress()
+                              }
+                          )
+                      }
+                      .padding(horizontal = if (expanded) 18.dp else 12.dp, vertical = if (expanded) 16.dp else 6.dp),
+                  contentAlignment = Alignment.Center
+              ) {
+                  when (state) {
+                      is IslandState.Idle -> Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF1C1C1E)))
+                      is IslandState.Timer -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                          Text("Timer", color = Color(0xFFFF9F0A), fontSize = if (expanded) 16.sp else 13.sp, fontWeight = FontWeight.SemiBold)
+                          Text(state.time, color = Color(0xFFFF9F0A), fontSize = if (expanded) 32.sp else 14.sp, fontWeight = FontWeight.Light, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+                      }
+                      is IslandState.Call -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                          Text(state.name, color = Color.White, fontSize = if (expanded) 17.sp else 13.sp, fontWeight = FontWeight.SemiBold)
+                          Text(state.duration, color = Color(0xFF34C759), fontSize = if (expanded) 16.sp else 13.sp, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+                      }
+                      is IslandState.Media -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                          Text(state.title, color = Color.White, fontSize = if (expanded) 16.sp else 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                          Ring(color = Color(0xFF34C759))
+                      }
+                      else -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                          Text(state.toString().substringAfterLast(".").substringBefore("("), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                          Ring(color = Color(0xFF0A84FF))
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          fun Ring(color: Color = Color(0xFFFF9F0A), progress: Float = 0.75f) {
+              Canvas(modifier = Modifier.size(18.dp)) {
+                  drawArc(color = color.copy(alpha = 0.25f), startAngle = 0f, sweepAngle = 360f, useCenter = false, style = Stroke(width = 2.5.dp.toPx()))
+                  drawArc(color = color, startAngle = -90f, sweepAngle = 360f * progress, useCenter = false, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
+              }
+          }
+
+          @Composable
+          fun Ghost(visible: Boolean, color: Color = Color(0xFF34C759)) {
+              val scale by animateFloatAsState(if (visible) 0.2f else 1f, animationSpec = tween(250, easing = FastOutLinearInEasing), label = "g")
+              if (visible) {
+                  Box(Modifier.size((120 * scale).dp).clip(RoundedCornerShape(24.dp)).background(color.copy(alpha = 0.85f)))
+              }
+          }
+          EOF
       - uses: actions/setup-java@v4
         with:
           java-version: '17'
